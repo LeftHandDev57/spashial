@@ -728,11 +728,11 @@ function drawTop() {
 
   {
     id: 'joints', group: 'Physics', title: 'Joints',
-    summary: 'Hinges, chains, ropes, springs, drawers and glue.',
+    summary: 'Hinges, motors, chains, ropes, springs, drawers and glue.',
     blocks: [
       'A joint ties two Solids together and lets them move relative to each other. Give the two Solids first, then the options object where supported. At least one of the two Solids must be able to move, so tie a dynamic body to a static anchor, or two dynamic bodies together. Angles are degrees counted from the pose the two were in when the joint was made. `anchor` is a point in the world; it defaults to the first Solid\'s middle.',
       { table: { head: ['Joint', 'The two can...', 'Options'], rows: [
-        ['`new HingeJoint(solidA, solidB, options)`', 'turn about a line, like a door', '`anchor`, `axis`, `lowerLimit` (-180 to 0), `upperLimit` (0 to 180), `friction`'],
+        ['`new HingeJoint(solidA, solidB, options)`', 'turn about a line, like a door', '`anchor`, `axis`, `lowerLimit` (-180 to 0), `upperLimit` (0 to 180), `friction`, `motorSpeed`, `maxMotorTorque`'],
         ['`new BallJoint(solidA, solidB, options)`', 'swing any way around a point, like a chain link', '`anchor`'],
         ['`new DistanceJoint(solidA, solidB, options)`', 'stay a set distance apart: a stick, a rope or a spring', '`length`, `rope: true`, `spring: { hz, damping }`'],
         ['`new SliderJoint(solidA, solidB, options)`', 'slide along a line, like a drawer', '`axis`, `lowerLimit` (0 or less), `upperLimit` (0 or more)'],
@@ -767,6 +767,16 @@ function drawTop() {
         steps: [{ wait: 200 }],
         expect: () => widest > 25 && widest <= 91,
       } },
+      { h: 'A motorised wheel' },
+      'Set `hinge.motorSpeed = 3` to aim for 3 degrees per frame. At 60 frames a second that is half a turn each second. Use `-3` to reverse, `0` to brake or `null` to switch off and coast. With the motor off, the usual hinge friction applies.',
+      'The motor can only twist so hard. Turn `maxMotorTorque` down from 60 to 10 newton-metres and try reversing again. Watch how long the speed takes to change sign. To make the wheel stop after a quarter turn, add `upperLimit: 90` to the options.',
+      { demo: {
+        id: 'hinge-motor', title: 'Reverse the wheel', from: 'hinge-motor',
+        hint: 'Click the picture, then press F for forward, R for reverse, Space to brake or C to coast.',
+        steps: [{ wait: 40 }, { press: 'r' }, { wait: 70 }],
+        expect: () => Math.abs(wheel.angularVelocity.z + 3) < 0.05,
+      } },
+      { note: 'A hinge measures its angle from -180 to 180 degrees. A fast hinge can pass a stop near 180 or -180 and wrap around in one frame, even with the motor off. Leave more than one frame of travel between the stop and 180 or -180.' },
       { h: 'Ball joint: a chain' },
       { demo: {
         id: 'ball-chain', title: 'A chain of links',

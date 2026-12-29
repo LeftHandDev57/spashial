@@ -132,6 +132,7 @@ try {
     const same = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 1e-6);
     const missing = [], wrong = [];
     const c = new Cube(0, 3, 0);
+    objs.HingeJoint = new HingeJoint(new Cube(0, 1, 0, 'static'), c);
     for (const { object, rows } of spec) {
       for (const r of rows) {
         const holder = protos[object] ? protos[object].prototype : objs[object];

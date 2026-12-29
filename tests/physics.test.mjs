@@ -454,6 +454,71 @@ const pivotAt = (w, p) => w.createBody({ shape: 'box', w: 0.2, h: 0.2, d: 0.2, c
   w3.dispose(); free.dispose();
 }
 {
+  // A 1 kg unit cube has inertia 1/6 about its centre. At 1 Nm it gains 0.1 rad/s per step.
+  const w = createPhysics(J, { gravity: [0, 0, 0] });
+  const a = pivotAt(w, [0, -2, 0]);
+  const b = w.createBody({ shape: 'box', w: 1, h: 1, d: 1, collider: 'dynamic', pos: [0, 0, 0], rotationDrag: 0 });
+  const spec = { kind: 'hinge', a, b, anchor: [0, 0, 0] };
+  const spin = () => w.getAngularVelocity(b)[1];
+  const j = w.createJoint({ ...spec, motorSpeed: 2, maxMotorTorque: 1 });
+  run(w, 5);
+  near(spin(), 0.5, 0.01, 'hinge motor: torque caps acceleration');
+  run(w, 25);
+  near(spin(), 2, 0.01, 'hinge motor: reaches its target in radians per second');
+  w.setHingeMotor(j, -2); run(w, 5);
+  near(spin(), 1.5, 0.01, 'hinge motor: reversing uses the same torque cap');
+  w.setHingeMotor(j, -2, 5); run(w, 10);
+  near(spin(), -2, 0.01, 'hinge motor: a stronger motor reverses sooner');
+  w.setHingeMotor(j, null); run(w, 20);
+  near(spin(), -2, 0.01, 'hinge motor: switching off leaves the wheel coasting');
+  w.setHingeMotor(j, 2, 0); run(w, 20);
+  near(spin(), -2, 0.01, 'hinge motor: zero torque applies no drive');
+  w.setHingeMotor(j, 0, 5); run(w, 10);
+  near(spin(), 0, 0.01, 'hinge motor: a zero target brakes');
+  run(w, 120);
+  ok(w.isAsleep(b), 'hinge motor: a stopped wheel can sleep');
+  w.setHingeMotor(j, 2, 1);
+  ok(!w.isAsleep(b), 'hinge motor: changing the target wakes the wheel');
+  w.rebuild(b, { density: 2 }); run(w, 5);
+  near(spin(), 0.25, 0.01, 'hinge motor: a rebuild keeps the drive and cap with the new inertia');
+  w.setJointFriction(j, 2); w.setHingeMotor(j, null); run(w, 10);
+  near(spin(), 0, 0.01, 'hinge motor: disabling restores passive hinge friction');
+  w.removeJoint(j);
+  const passive = w.createJoint(spec);
+  w.setHingeMotor(j, 3); run(w, 10);
+  near(spin(), 0, 0.01, 'hinge motor: editing a removed motor cannot drive a new passive hinge');
+  ok(passive.spec.motorSpeed === null && passive.spec.maxMotorTorque === 10, 'hinge motor: off by default with a finite cap');
+  w.setHingeMotor(passive, 2);
+  w.dispose();
+  w.setHingeMotor(passive, -2);
+  ok(!passive.alive && passive.constraint === null && !w.jointCount, 'hinge motor: disposal retires the powered constraint');
+}
+{
+  // With no fixed support, equal bodies share the turn in opposite directions.
+  const w = createPhysics(J);
+  const a = ball(w, { pos: [0, -1, 0] }), b = ball(w, { pos: [0, 1, 0] });
+  w.createJoint({ kind: 'hinge', a, b, motorSpeed: 2 });
+  run(w, 30);
+  const first = w.getAngularVelocity(a)[1], second = w.getAngularVelocity(b)[1];
+  ok(Math.abs(first + 1) < 0.01 && Math.abs(second - 1) < 0.01, 'hinge motor: target is relative and both bodies feel the torque', [first, second]);
+  w.dispose();
+}
+{
+  const w = createPhysics(J, { gravity: [0, 0, 0] });
+  const a = pivotAt(w, [0, 0, -2]), b = ball(w, { pos: [0, 0, 0], w: 1 });
+  const spec = { kind: 'hinge', a, b, anchor: [0, 0, 0], axis: [0, 0, 1], lower: -0.6, upper: 0.4 };
+  ok(/motorSpeed/.test(throws(() => w.createJoint({ ...spec, motorSpeed: Infinity }))) && !w.jointCount, 'hinge motor: rejects non-finite speed before creating a joint');
+  const j = w.createJoint({ ...spec, motorSpeed: 2 });
+  ok(/maxMotorTorque/.test(throws(() => w.setHingeMotor(j, -2, 1e50))) && j.spec.motorSpeed === 2, 'hinge motor: rejects float overflow without changing the target');
+  run(w, 120);
+  near(w.jointValue(j), 0.4, 0.01, 'hinge motor: holds at the upper stop');
+  w.setHingeMotor(j, -2); run(w, 120);
+  near(w.jointValue(j), -0.6, 0.01, 'hinge motor: reverses away and holds at the lower stop');
+  w.setJointLimits(j, -1, 1); run(w, 60);
+  near(w.jointValue(j), -1, 0.01, 'hinge motor: keeps driving when a stop moves');
+  w.dispose();
+}
+{
   // distance: a rod keeps its length, a rope only stops it stretching, a spring bounces
   const rod = createPhysics(J, { gravity: [0, -10, 0] });
   const pin = pivotAt(rod, [0, 5, 0]), b = ball(rod, { pos: [3, 5, 0], drag: 0 });

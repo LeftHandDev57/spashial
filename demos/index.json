@@ -60,6 +60,13 @@
     "hint": "Click the picture, then press Space to shove the drawer."
   },
   {
+    "id": "hinge-motor",
+    "title": "A motorised wheel",
+    "blurb": "Drive a striped wheel with a hinge motor. Try a weaker motor and watch it take longer to reverse.",
+    "file": "hinge-motor.js",
+    "hint": "Click the picture, then press F for forward, R for reverse, Space to brake or C to coast."
+  },
+  {
     "id": "platform-and-bullets",
     "title": "Moving platform and bullets",
     "blurb": "A kinematic platform that carries what stands on it, and bullets that never tunnel.",

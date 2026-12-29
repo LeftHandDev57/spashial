@@ -27,7 +27,7 @@ function update() {
 ## Try it
 
 - **[The live site](https://spashial.lefthanddev.com/)** has a demo gallery.
-- **[The sandbox](https://spashial.lefthanddev.com/sandbox.html)** is an editor with 17 examples.
+- **[The sandbox](https://spashial.lefthanddev.com/sandbox.html)** is an editor with 21 examples.
   *Copy link* puts the whole sketch in the address, so anyone can open it.
 - **[The docs](https://spashial.lefthanddev.com/docs/)** have 33 pages and about 115 demos you can run
   and change, one for every kind of interaction: shapes, textures, models, levels from text, physics,
@@ -78,9 +78,10 @@ To host your own copy, copy `runner.html`, `spashial.js`, `physics.js` and `vend
 
 Built and tested: six shapes plus `Hull` and `TriangleMesh`; colliders (`dynamic`, `static`,
 `kinematic`, `none`); gravity, bounce, friction, drag, gravity scale, speed limits and continuous
-collision; forces, impulses and torque; touch verbs; groups; hinge, ball, distance, slider and glue
-joints; collision groups; ray casts; keyboard and mouse; follow, orbit and free cameras; ambient, sun,
-point and spot lights with shadows; a 2D layer for scores and bars; **textures** (eight patterns drawn
+collision; forces, impulses and torque; touch verbs; groups; passive and [motorised hinges](demos/hinge-motor.js);
+ball, distance, slider and glue joints; collision groups; ray casts; keyboard and mouse; follow, orbit
+and free cameras; ambient, sun, point and spot lights with shadows; a 2D layer for scores and bars;
+**textures** (eight patterns drawn
 in code, or your own pictures); **glTF models**; **text labels** that float above a solid; **`Tiles`**,
 a level built from rows of text; **sound** (eight built-in sounds made in code, your own files, and
 `playAt` for sound from a place); **saving** (`storeItem`, `getItem`); `solid.debug`, which draws
@@ -89,13 +90,16 @@ two tabs of one browser, with no server.
 
 **Not built yet:** online play between two *computers* (a room needs a server, and this site has none: the
 online play above works between two tabs of the same browser, and the tab that hosts is the room),
-height-map terrain, vehicles, ragdolls, motorised joints and model animations. Setting a property the engine does not know (`solid.glow = 5`) is quietly
-ignored, so check the [reference](docs/content/reference-data.mjs) before suspecting your code. Graphics
+height-map terrain, vehicles, ragdolls, motors on joints other than hinges and model animations.
+Setting a property the engine does not know (`solid.glow = 5`) is quietly ignored, so check the
+[reference](docs/content/reference-data.mjs) before suspecting your code. Graphics
 speed on integrated graphics has not been measured; physics has (about 3 ms a step at 400 awake bodies
 on a fast desktop CPU).
 
 ## Known limits
 
+- A hinge can skip a stop very close to 180 or -180 degrees if it turns past the stop and wraps around
+  in one physics step. Leave more than a frame of travel between the stop and the wrap point.
 - Dense piles of `'none'` solids are the expensive case: they never sleep, and every overlapping *pair* costs a
   JavaScript contact callback each step (200 solids all inside each other: about 55 ms a step; one zone holding
   200 coins: 1.4 ms). Keep sensors apart, or few.
@@ -132,7 +136,7 @@ npm test
 
 | Test | What it checks |
 | --- | --- |
-| `tests/physics.test.mjs` | The Jolt layer, in Node: resting heights, joints, ray casts, collision groups, meshes (250 tests). |
+| `tests/physics.test.mjs` | The Jolt layer, in Node: resting heights, joints, ray casts, collision groups, meshes (270 tests). |
 | `tests/types.test.mjs` | `docs/spashial.d.ts` accepts the sketches students really write: `tests/types-probe.ts` is type-checked with `tsc --strict`. |
 | `tests/sound.test.mjs` | The sound system, in Node, against a fake Web Audio (57 tests). |
 | `tests/online.test.mjs` | Online play, in Node: the sketch half wired to the host half over a real BroadcastChannel (92 tests; 2 more compare with seSHion files and are skipped here). |

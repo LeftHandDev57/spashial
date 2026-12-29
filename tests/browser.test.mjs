@@ -895,6 +895,43 @@ function crystal() {
     && e.statics.includes("two 'static' bodies") && e.spring.includes('hz above 0'), e);
   chk("solid.joints and world.joints list them", r.lists.a === 1 && r.lists.w >= 5, r.lists);
 
+  r = await result(`let wheel, hinge;
+    const readings = {};
+    function errorOf(fn) { try { fn(); return ''; } catch (e) { return e.message; } }
+    function setup() {
+      const pin = new Cube(0, 0, -2, 'static');
+      wheel = new Cube(0, 0, 0);
+      wheel.rotationDrag = 0;
+      readings.badSpeed = errorOf(() => new HingeJoint(pin, wheel, { motorSpeed: 'fast' }));
+      readings.badTorque = errorOf(() => new HingeJoint(pin, wheel, { maxMotorTorque: -1 }));
+      hinge = new HingeJoint(pin, wheel, { anchor: [0, 0, 0], axis: [0, 0, 1], motorSpeed: 2, maxMotorTorque: 5 });
+      readings.invalid = errorOf(() => { hinge.motorSpeed = NaN; });
+      readings.infinite = errorOf(() => { hinge.maxMotorTorque = Infinity; });
+      readings.target = hinge.motorSpeed;
+      readings.cap = hinge.maxMotorTorque;
+      readings.count = world.joints.length;
+    }
+    function update() {
+      if (frameCount === 15) { readings.forward = wheel.angularVelocity.z; hinge.maxMotorTorque = 10; hinge.motorSpeed = -2; }
+      if (frameCount === 30) { readings.reverse = wheel.angularVelocity.z; hinge.motorSpeed = null; }
+      if (frameCount === 40) { readings.coast = wheel.angularVelocity.z; hinge.motorSpeed = 0; }
+      if (frameCount === 50) { readings.brake = wheel.angularVelocity.z; hinge.upperLimit = 15; hinge.motorSpeed = 2; }
+      if (frameCount === 95) {
+        readings.stop = hinge.angle;
+        wheel.remove();
+        readings.gone = hinge.removed && world.joints.length === 0;
+        readings.removedSpeed = errorOf(() => { hinge.motorSpeed = 1; });
+        readings.removedTorque = errorOf(() => { hinge.maxMotorTorque = 1; });
+        window.__r = readings;
+      }
+    }`, 97);
+  chk("HingeJoint: bad motor options and edits explain themselves and leave the hinge alone",
+    r.badSpeed.includes('motorSpeed') && r.badTorque.includes('maxMotorTorque') && r.invalid.includes('motorSpeed')
+    && r.infinite.includes('maxMotorTorque') && r.count === 1 && near(r.target, 2, 1e-6) && r.cap === 5, r);
+  chk("HingeJoint: forward and reverse in degrees per frame", near(r.forward, 2, 0.01) && near(r.reverse, -2, 0.01), r);
+  chk("HingeJoint: null coasts, zero brakes and the motor respects the stop", near(r.coast, -2, 0.01) && near(r.brake, 0, 0.01) && near(r.stop, 15, 1), r);
+  chk("HingeJoint: removing the wheel retires both motor controls", r.gone && r.removedSpeed.includes('removed') && r.removedTorque.includes('removed'), r);
+
   r = await result(`let a, b, j; function setup() { a = new Cube(0, 5, 0, 'static'); b = new Sphere(2, 5, 0); j = new DistanceJoint(a, b, { length: 2 }); world.gravity.y = -10;
     const before = [a.joints.length, world.joints.length]; j.remove(); const after = [a.joints.length, world.joints.length, j.removed];
     const j2 = new BallJoint(a, b, { anchor: [0, 5, 0] }); b.remove(); window.__r = { before, after, gone: [a.joints.length, world.joints.length, j2.removed] }; }`, 2);

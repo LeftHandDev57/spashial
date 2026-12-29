@@ -166,12 +166,14 @@ export const REFERENCE = [
   },
   {
     object: 'HingeJoint', title: 'HingeJoint',
-    intro: '`new HingeJoint(a, b, { anchor, axis, lowerLimit, upperLimit, friction })`. Pins two solids together at a point so they turn about a line (default: up). A door.',
+    intro: '`new HingeJoint(a, b, { anchor, axis, lowerLimit, upperLimit, friction, motorSpeed, maxMotorTorque })`. Pins two solids together so they turn about a line (up by default). Leave it free like a door or power it like a wheel.',
     members: [
       { name: 'angle', kind: 'readonly', type: 'number', units: 'degrees', text: 'How far it has turned from where it started.' },
       { name: 'lowerLimit', kind: 'property', type: 'number | null', units: 'degrees', text: 'The smallest angle it may turn to, -180 to 0. null for no limit.' },
       { name: 'upperLimit', kind: 'property', type: 'number | null', units: 'degrees', text: 'The largest angle, 0 to 180. null for no limit.' },
-      { name: 'friction', kind: 'property', type: 'number', text: 'How hard it is to turn. 0 swings freely.' },
+      { name: 'friction', kind: 'property', type: 'number', default: 0, text: 'How hard it is to turn with the motor off. 0 swings freely.' },
+      { name: 'motorSpeed', kind: 'property', type: 'number | null', units: 'degrees per frame', default: null, text: 'How fast the motor tries to turn `b` relative to `a` about the hinge axis. Negative reverses, 0 brakes and `null` switches the motor off.' },
+      { name: 'maxMotorTorque', kind: 'property', type: 'number', units: 'newton-metres', default: 10, text: 'The most the motor can twist in either direction. Use a finite number of 0 or more. 0 cuts the power without changing the target speed.' },
       { name: 'remove', kind: 'method', type: '() => void', text: 'Takes the joint away; the two solids carry on free.' },
     ],
   },
