@@ -790,14 +790,17 @@ const angleOk = (v, lo, hi, what) => {
   if (num(v, what) < lo || v > hi) throw new RangeError(`${what} must be between ${lo} and ${hi} degrees, counted from where the hinge starts (got ${v})`);
   return v * RAD;
 };
+const RAD_PER_SECOND = RAD / FIXED_DT; // one degree per frame
+const motorRadians = (v) => v === null ? null : num(v, 'motorSpeed') * RAD_PER_SECOND;
 /** Pins two Solids together at a point so they turn around a line (`axis`, default up). Like a door. */
 class HingeJoint extends Joint {
   constructor(a, b, opt) {
-    const o = jointOptions('HingeJoint', opt, ['anchor', 'axis', 'lowerLimit', 'upperLimit', 'friction']);
+    const o = jointOptions('HingeJoint', opt, ['anchor', 'axis', 'lowerLimit', 'upperLimit', 'friction', 'motorSpeed', 'maxMotorTorque']);
     super('hinge', a, b, {
       anchor: o.anchor ? arr3(o.anchor, 'anchor') : undefined, axis: o.axis ? arr3(o.axis, 'axis') : undefined,
       lower: angleOk(o.lowerLimit, -180, 0, 'lowerLimit'), upper: angleOk(o.upperLimit, 0, 180, 'upperLimit'),
       friction: o.friction === undefined ? 0 : nonNeg(o.friction, 'friction'),
+      motorSpeed: motorRadians(o.motorSpeed ?? null), maxMotorTorque: o.maxMotorTorque,
     });
   }
   /** The smallest angle it may turn to (-180 to 0), or null for no limit. */
@@ -805,9 +808,15 @@ class HingeJoint extends Joint {
   set lowerLimit(v) { this._need(); S.phys.setJointLimits(this._j, angleOk(v, -180, 0, 'lowerLimit'), this._j.spec.upper); }
   get upperLimit() { const v = this._j.spec.upper; return v == null ? null : v * DEG; }
   set upperLimit(v) { this._need(); S.phys.setJointLimits(this._j, this._j.spec.lower, angleOk(v, 0, 180, 'upperLimit')); }
-  /** How hard it is to turn (0 swings freely). */
+  /** How hard it is to turn with the motor off (0 swings freely). */
   get friction() { return this._j.spec.friction; }
   set friction(v) { this._need(); S.phys.setJointFriction(this._j, nonNeg(v, 'friction')); }
+  /** Target degrees per frame. Negative reverses, 0 brakes, null switches the motor off. */
+  get motorSpeed() { const v = this._j.spec.motorSpeed; return v === null ? null : v / RAD_PER_SECOND; }
+  set motorSpeed(v) { this._need(); S.phys.setHingeMotor(this._j, motorRadians(v)); }
+  /** The most the motor can twist in either direction, in newton-metres. */
+  get maxMotorTorque() { return this._j.spec.maxMotorTorque; }
+  set maxMotorTorque(v) { this._need(); S.phys.setHingeMotor(this._j, this._j.spec.motorSpeed, nonNeg(v, 'maxMotorTorque')); }
   /** How far it has turned from where it started, in degrees. */
   get angle() { this._need(); return S.phys.jointValue(this._j) * DEG; }
 }

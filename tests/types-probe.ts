@@ -48,8 +48,11 @@ level.amount;
 walls.overlaps(ball, (self, other) => { self.remove(); });
 
 // -- joints, textures, models, text, sound, saving
-const hinge = new HingeJoint(wall, crate, { anchor: [0, 1, 0], axis: [0, 0, 1], lowerLimit: -45, upperLimit: 45 });
+const hinge = new HingeJoint(wall, crate, { anchor: [0, 1, 0], axis: [0, 0, 1], lowerLimit: -45, upperLimit: 45, motorSpeed: 2, maxMotorTorque: 5 });
 hinge.angle;
+hinge.maxMotorTorque *= 2;
+hinge.motorSpeed = -(hinge.motorSpeed ?? 0);
+hinge.motorSpeed = null;
 new DistanceJoint(wall, crate, { length: 3, rope: true });
 new SliderJoint(wall, crate, { axis: [1, 0, 0], lowerLimit: -1, upperLimit: 2 });
 registerTexture('hero', 'data:image/png;base64,AAAA');

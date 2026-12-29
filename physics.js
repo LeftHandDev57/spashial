@@ -430,6 +430,28 @@ export function createPhysics(J, { gravity = [0, 0, 0] } = {}) {
   const joints = new Set();
   const wakeJoint = (j) => { for (const r of [j.a, j.b]) if (r.def.collider !== 'static') bi.ActivateBody(r.bodyId); };
   function dropConstraint(j) { if (j.constraint) { system.RemoveConstraint(j.constraint); j.constraint = null; } }
+  // Jolt takes single-precision floats, so even a finite JS number can overflow.
+  const finiteFloat = (v) => typeof v === 'number' && Number.isFinite(Math.fround(v));
+  function setMotorSpec(s, motorSpeed = null, maxMotorTorque = 10) {
+    if (motorSpeed !== null && !finiteFloat(motorSpeed)) throw new TypeError('motorSpeed must be a finite number or null');
+    if (!finiteFloat(maxMotorTorque)) throw new TypeError('maxMotorTorque must be a finite number');
+    if (maxMotorTorque < 0) throw new RangeError('maxMotorTorque cannot be below 0');
+    s.motorSpeed = motorSpeed;
+    s.maxMotorTorque = maxMotorTorque;
+  }
+  function applyHingeMotor(j) {
+    const { motorSpeed, maxMotorTorque } = j.spec;
+    const hinge = J.castObject(j.constraint, J.HingeConstraint);
+    if (motorSpeed === null || maxMotorTorque === 0) {
+      hinge.SetMotorState(J.EMotorState_Off); // back to the hinge's own friction
+      return;
+    }
+    const motor = hinge.GetMotorSettings(); // owned by the constraint
+    motor.set_mMinTorqueLimit(-maxMotorTorque);
+    motor.set_mMaxTorqueLimit(maxMotorTorque);
+    hinge.SetTargetAngularVelocity(motorSpeed);
+    hinge.SetMotorState(J.EMotorState_Velocity);
+  }
   function buildJoint(j) {
     // Every joint remembers the frame it was made in on EACH body (its own anchor, axes and normal, in that body's own
     // space). A body rebuilt for a new size or mass is joined again from those frames, so the pair is held exactly as
@@ -488,6 +510,7 @@ export function createPhysics(J, { gravity = [0, 0, 0] } = {}) {
       }
     }
     j.constraint = st.Create(j.a.body, j.b.body);
+    if (j.kind === 'hinge' && s.motorSpeed !== null) applyHingeMotor(j);
     system.AddConstraint(j.constraint);
     J.destroy(st);
     for (const o of temps) J.destroy(o);
@@ -649,7 +672,7 @@ export function createPhysics(J, { gravity = [0, 0, 0] } = {}) {
     isAsleep: (rec) => rec.def.collider !== 'static' && !rec.body.IsActive(),
 
     /** Join two bodies. `spec`: { kind, a, b, anchor?, axis?, lower?, upper?, friction?, length?,
-     *  rope?, spring? } in metres and radians, world space. Returns a joint record. */
+     *  rope?, spring?, motorSpeed?, maxMotorTorque? } in metres, radians and seconds, world space. */
     createJoint(spec) {
       const { kind, a, b } = spec;
       if (!JOINTS.includes(kind)) throw new Error(`unknown joint '${kind}'`);
@@ -664,6 +687,7 @@ export function createPhysics(J, { gravity = [0, 0, 0] } = {}) {
       const axis = unit3(spec.axis ?? (kind === 'slider' ? [1, 0, 0] : [0, 1, 0]));
       const s = { lower: spec.lower ?? null, upper: spec.upper ?? null, friction: spec.friction ?? 0 };
       if (kind === 'hinge') {
+        setMotorSpec(s, spec.motorSpeed, spec.maxMotorTorque);
         if (s.lower != null && (s.lower > 0 || s.lower < -Math.PI)) throw new Error('a hinge lowerLimit is counted from where it starts: between -180 and 0 degrees');
         if (s.upper != null && (s.upper < 0 || s.upper > Math.PI)) throw new Error('a hinge upperLimit is counted from where it starts: between 0 and 180 degrees');
       }
@@ -701,6 +725,13 @@ export function createPhysics(J, { gravity = [0, 0, 0] } = {}) {
       wakeJoint(j);
     },
     setJointFriction(j, f) { j.spec.friction = f; if (j.kind === 'hinge') J.castObject(j.constraint, J.HingeConstraint).SetMaxFrictionTorque(f); wakeJoint(j); },
+    /** Target in radians per second (null for off), torque limit in newton-metres. */
+    setHingeMotor(j, motorSpeed, maxMotorTorque = j.spec.maxMotorTorque) {
+      if (!j.alive || j.kind !== 'hinge') return;
+      setMotorSpec(j.spec, motorSpeed, maxMotorTorque);
+      applyHingeMotor(j);
+      wakeJoint(j);
+    },
     setJointLength(j, len) {
       if (j.kind !== 'distance') return;
       j.spec.max = len; j.spec.min = j.spec.rope ? 0 : len;

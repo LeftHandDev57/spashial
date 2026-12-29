@@ -261,7 +261,7 @@ function setup() {
   new HingeJoint(a, b, { speed: 3 });
 }
 `,
-        error: { message: /HingeJoint has no option 'speed' \(its options: anchor, axis, lowerLimit, upperLimit, friction\)/, line: 4 },
+        error: { message: /HingeJoint has no option 'speed' \(its options: anchor, axis, lowerLimit, upperLimit, friction, motorSpeed, maxMotorTorque\)/, line: 4 },
       } },
       { demo: {
         id: 'err-hinge-limit', title: 'A hinge limit out of range',
@@ -371,7 +371,7 @@ window.addEventListener('message', (e) => {
         ['Playing with someone on **another computer** on this site', 'Online play works between two tabs of one browser: see [Online play](#/online). A room between computers needs a server, and the public site has none.'],
         ['Terrain from a height map', 'Build a `TriangleMesh` yourself, as the bowl on [Hulls and triangle meshes](#/custom-shapes) does.'],
         ['Vehicles, ragdolls, soft bodies, a character controller', 'Build them from Solids and joints, and a locked-rotation body for a character.'],
-        ['Motorised, cone-limited and 6-axis joints', 'The five joints on the [Joints](#/joints) page.'],
+        ['Motors on joints other than hinges, cone limits and 6-axis joints', 'Use a motorised hinge for a wheel. See [Joints](#/joints).'],
         ['Animated models', 'A model is shown in one still pose. Move its Solid, or swap models.'],
         ['Grouping identical Solids into one draw call', 'Keep the number of Solids down. See [Performance](#/performance).'],
         ['Maths helpers (`map`, `lerp`, `constrain`, `sin`...)', 'Use JavaScript\'s own: `Math.sin`, `Math.min`, `Math.max`.'],

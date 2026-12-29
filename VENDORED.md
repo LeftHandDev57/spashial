@@ -48,7 +48,8 @@ and `-unshare` down), so a host written for shCode's classroom rooms serves a sk
 ## Bringing in a newer engine
 
 1. Copy `spashial.js`, `physics.js`, `textures.js`, `sound.js`, `online.js` and `online-local-host.js` over this repository's. Re-apply the
-   `runner.html` changes if `runner.html` changed in the source.
+   `runner.html` changes if `runner.html` changed in the source. Preserve the local `HingeJoint` motor
+   controls (`motorSpeed` and `maxMotorTorque`) in `spashial.js` and `physics.js` when updating either file.
 2. If `scripts/build-spashial-vendor.mjs` gained files, add them to `scripts/build-vendor.mjs` and run
    `npm run vendor`.
 3. Bring the typings in with a three-way merge, not by hand: `git merge-file docs/spashial.d.ts <old source spec> <new source spec>` (the old one is the spec at the commit in the table above). Resolve each conflict to the new source's declarations with this repository's standalone wording, then `npm run typecheck`.

@@ -2,7 +2,7 @@
 // the line the docs reference shows for that name. Keep this file in step with spashial.js.
 //
 // What is NOT here, because the engine does not do it yet: height-map terrain, vehicles,
-// ragdolls, motorised joints and model animations. See docs/ "Planned".
+// ragdolls, motors on joints other than hinges and model animations. See docs/ "Planned".
 //
 // Conventions:
 //   - Y is UP, X right, Z toward the viewer (right-handed). One unit is about a metre.
@@ -340,13 +340,17 @@ declare class Joint {
 }
 /** Pins two solids together at a point so they turn around a line (`axis`, default up): a door. */
 declare class HingeJoint extends Joint {
-  constructor(a: Solid, b: Solid, opts?: { anchor?: Vec3Like; axis?: Vec3Like; lowerLimit?: number | null; upperLimit?: number | null; friction?: number });
+  constructor(a: Solid, b: Solid, opts?: { anchor?: Vec3Like; axis?: Vec3Like; lowerLimit?: number | null; upperLimit?: number | null; friction?: number; motorSpeed?: number | null; maxMotorTorque?: number });
   /** The smallest angle it may turn to, -180 to 0; null for no limit. */
   lowerLimit: number | null;
   /** The largest angle, 0 to 180; null for no limit. */
   upperLimit: number | null;
-  /** How hard it is to turn; 0 swings freely. */
+  /** How hard it is to turn with the motor off. 0 swings freely. */
   friction: number;
+  /** Target speed of b relative to a in degrees per frame. Negative reverses, 0 brakes, null (default) turns the motor off. */
+  motorSpeed: number | null;
+  /** The most the motor can twist in either direction, in newton-metres. Default 10. Use 0 to cut the power. */
+  maxMotorTorque: number;
   /** How far it has turned from where it started, degrees. */
   readonly angle: number;
 }
